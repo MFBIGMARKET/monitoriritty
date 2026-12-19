@@ -45,7 +45,23 @@ tr.det table{width:auto;min-width:340px}tr.det th,.st th{position:static;cursor:
 .pos{color:var(--ok)}.neg{color:var(--bad)}.tag{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;background:#e6f4ee;color:var(--g)}.tag.B{background:#fff3df;color:#a16207}
 .note{padding:11px 14px;border-radius:10px;margin-bottom:16px}.note.ok{background:#e6f4ee;color:#065f46}.note.er{background:#fdeceb;color:#922}
 .empty{padding:40px;text-align:center;color:var(--mu)}
-@media(max-width:800px){.login{grid-template-columns:1fr}.lp{display:none}}
+.cl,.msort{display:none}
+.cd{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px;display:grid;gap:6px;cursor:pointer}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cg small{display:block;color:var(--mu);font-size:11px}
+.cb{border-top:1px dashed var(--bd);margin-top:4px;padding-top:8px;display:grid;gap:6px;font-size:13px}
+@media(max-width:800px){
+.login{grid-template-columns:1fr}.lp{display:none}.rp{place-items:start center;padding:12vh 18px 24px}.lbox{width:100%;max-width:360px}
+input,select{font-size:16px}
+.top{position:static;padding:10px 14px;gap:8px}.top .brand{width:100%}.top .right{order:2;width:100%;margin-left:0}.top .right .mu{display:none}.top .right input{flex:1}
+.top nav{order:3;width:100%;flex:none;overflow-x:auto}.top nav a{white-space:nowrap}
+main{padding:14px 12px}
+.grid{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:12px}.tile h2{font-size:18px}
+.grid2{grid-template-columns:1fr}.card{padding:14px}.grid2 .btn{display:block;width:100%}
+.filters{gap:8px}.filters .seg{width:100%}.filters .seg button{flex:1}.filters #q{flex:1 1 100%}.filters select{flex:1 1 45%}
+.msort{display:flex;gap:8px;flex:1 1 100%}.msort select{flex:1}
+.dt{display:none}.cl{display:grid;gap:8px}
+.st table{min-width:460px}
+}
 </style></head><body><div id="app"></div>
 <script>
 /* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
@@ -234,14 +250,16 @@ function custView(){const ad=S.user.role=='admin',locs=[...new Set(scope().map(c
  <input id="q" placeholder="Search card no, name or phone" value="${esc(S.f.q)}">
  <select id="floc">${o('','All locations',S.f.loc)}${locs.map(l=>o(l,l,S.f.loc)).join('')}</select>
  <select id="fst">${[['','All status'],['v','Visited'],['n','Not visited'],['h','Target achieved'],['p','Target pending']].map(([v,l])=>o(v,l,S.f.st)).join('')}</select>
- ${ad?`<select id="fstaff">${o('','All staff',S.f.staff)}${D.staff.map(s=>o(s.id,s.name,S.f.staff)).join('')}</select>`:''}</div><div id="res"></div>`;
+ ${ad?`<select id="fstaff">${o('','All staff',S.f.staff)}${D.staff.map(s=>o(s.id,s.name,S.f.staff)).join('')}</select>`:''}<div class="msort"><select id="msort">${[['name','Sort: Name'],['amt','Sort: Total amount'],['varn','Sort: Variation'],['visits','Sort: Visits'],['target','Sort: Target'],['loc','Sort: Location']].map(([v,l])=>o(v,l,S.sort.k)).join('')}</select><button type="button" class="ghost" id="mdir">${S.sort.d>0?'▲':'▼'}</button></div></div><div id="res"></div>`;
  $$('[data-cls]').forEach(b=>b.onclick=()=>{S.f.cls=b.dataset.cls;$$('[data-cls]').forEach(x=>x.classList.toggle('on',x==b));res()});
  $('#q').oninput=e=>{S.f.q=e.target.value;res()};
  $('#floc').onchange=e=>{S.f.loc=e.target.value;res()};$('#fst').onchange=e=>{S.f.st=e.target.value;res()};
  if(ad)$('#fstaff').onchange=e=>{S.f.staff=e.target.value;res()};
+ $('#msort').onchange=e=>{S.sort={k:e.target.value,d:['name','loc'].includes(e.target.value)?1:-1};$('#mdir').textContent=S.sort.d>0?'▲':'▼';res()};
+ $('#mdir').onclick=()=>{S.sort.d*=-1;$('#mdir').textContent=S.sort.d>0?'▲':'▼';res()};
  $('#res').onclick=e=>{const th=e.target.closest('th[data-k]');
   if(th){const k=th.dataset.k;S.sort=S.sort.k==k?{k,d:-S.sort.d}:{k,d:1};return res()}
-  const tr=e.target.closest('tr.r');if(tr){S.open[tr.dataset.c]=!S.open[tr.dataset.c];res()}};
+  const tr=e.target.closest('tr.r,.cd');if(tr){S.open[tr.dataset.c]=!S.open[tr.dataset.c];res()}};
  res()}
 
 function res(){const ad=S.user.role=='admin',f=S.f,all=scope(),ql=f.q.toLowerCase();
@@ -252,7 +270,8 @@ function res(){const ad=S.user.role=='admin',f=S.f,all=scope(),ql=f.q.toLowerCas
  const cols=[['code','Card No'],['name','Name'],['loc','Location'],['phone','Phone No'],['visits','No of Visits',1],['target','Target',1],['amt','Total Amount',1],['varn','Variation',1],['cls','Class']].concat(ad?[['sname','Staff']]:[]);
  const body=L.map(c=>{let h=`<tr class="r" data-c="${esc(c.key)}"><td>${S.open[c.key]?'▾':'▸'} ${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.loc)}</td><td>${esc(c.phone)||'—'}</td><td class="n">${c.visits}</td><td class="n">${inr(c.target)}</td><td class="n">${inr(c.amt)}</td><td class="n ${c.varn>=0?'pos':'neg'}">${sv(c.varn)}</td><td><span class="tag ${c.cls}">${c.cls}</span></td>${ad?`<td>${esc(c.sname)}</td>`:''}</tr>`;
   if(S.open[c.key])h+=`<tr class="det"><td colspan="${cols.length}">${c.bs.length?`<table><tr><th>Date</th><th>Bill No</th><th class="n">Amount</th></tr>${c.bs.map(b=>`<tr><td>${fdate(b.date)}</td><td>${esc(b.no)}</td><td class="n">${inr(b.amt)}</td></tr>`).join('')}</table>`:'<span class="mu">No bills this month.</span>'}</td></tr>`;return h}).join('');
- $('#res').innerHTML=tiles(kp(L))+`<div class="tw"><table><tr>${cols.map(([key,l,n])=>`<th data-k="${key}" class="${n?'n ':''}${k==key?'on':''}">${l}${k==key?(d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>${body||`<tr><td colspan="${cols.length}" class="empty">No customers match the filters.</td></tr>`}</table></div>`}
+ const cards=L.map(c=>`<div class="cd" data-c="${esc(c.key)}"><div class="row"><b>${esc(c.name)||'—'}</b><span class="tag ${c.cls}">${c.cls}</span></div><div class="mu">${esc(c.code)} · ${esc(c.loc)}${c.phone?' · '+esc(c.phone):''}${ad?' · '+esc(c.sname):''}</div><div class="cg"><div><small>Visits</small>${c.visits}</div><div><small>Total</small>${inr(c.amt)}</div><div><small>Variation</small><span class="${c.varn>=0?'pos':'neg'}">${sv(c.varn)}</span></div></div>${S.open[c.key]?`<div class="cb">${c.bs.length?c.bs.map(b=>`<div class="row"><span>${fdate(b.date)} · ${esc(b.no)}</span><b>${inr(b.amt)}</b></div>`).join(''):'<span class="mu">No bills this month.</span>'}</div>`:''}</div>`).join('');
+ $('#res').innerHTML=tiles(kp(L))+`<div class="tw dt"><table><tr>${cols.map(([key,l,n])=>`<th data-k="${key}" class="${n?'n ':''}${k==key?'on':''}">${l}${k==key?(d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>${body||`<tr><td colspan="${cols.length}" class="empty">No customers match the filters.</td></tr>`}</table></div><div class="cl">${cards||'<div class="empty">No customers match the filters.</div>'}</div>`}
 
 /* ---------- start ---------- */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
