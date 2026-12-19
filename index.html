@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Target Monitor</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#067a55">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<style>
+:root{--g:#067a55;--gd:#052e26;--bg:#f5f7f6;--tx:#0e1a16;--mu:#667570;--bd:#e3e8e6;--ok:#0a8f5f;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg);font-size:14px}
+.mu{color:var(--mu)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#10b981,#064e3b);display:inline-grid;place-items:center;flex:none}
+.logo::after{content:"";width:10px;height:10px;border:2.5px solid #fff;border-radius:50%}.logo.lg{width:44px;height:44px;border-radius:11px}.logo.lg::after{width:20px;height:20px;border-width:4px}
+.bar{height:7px;background:#e3ebe8;border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#6ee7b7;border-radius:9px}
+.card .bar i,.tile .bar i{background:var(--g)}
+.login{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;background:#fff}
+.lp{background:radial-gradient(circle at 20% 10%,#0d6b5c,#052e26 55%,#06513f);color:#fff;padding:40px 46px;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px}.lp .brand{margin-bottom:60px}
+.gc{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;width:360px;max-width:100%}
+.gc h2{margin:6px 0;font-size:28px}.gc small,.gc .row span{font-size:12px;opacity:.75}.gc.ind{margin-left:40px;display:grid;gap:10px}
+.cr{display:grid;grid-template-columns:70px 1fr 40px;gap:10px;align-items:center;font-size:12px}.cr .bar{margin:0}
+.chip{display:inline-block;background:rgba(255,255,255,.12);border-radius:20px;padding:5px 10px;margin:0 4px 6px 0;font-size:12px}.chip b{color:#6ee7b7;margin-left:4px}
+.foot{margin-top:auto;opacity:.6;font-size:12px}
+.rp{display:grid;place-items:center;padding:30px}.lbox{width:310px;display:grid;gap:8px}.lbox h1{margin:14px 0 0;font-size:24px}.lbox p{margin:0 0 6px}
+label{font-size:12px;color:var(--mu);margin-top:6px}
+input,select{font:inherit;border:1px solid var(--bd);border-radius:9px;padding:9px 11px;background:#fff;color:var(--tx);min-width:0}
+.lbox input{width:100%}.pw{position:relative}.pw b{position:absolute;right:12px;top:10px;font-size:12px;color:var(--mu);cursor:pointer;font-weight:500}
+.seg{display:inline-flex;background:#f1f4f3;border:1px solid var(--bd);border-radius:10px;padding:3px}.seg.wide{display:flex}.seg.wide button{flex:1}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:8px;font:inherit;font-weight:600;color:var(--mu);cursor:pointer}.seg button.on{background:#fff;color:var(--tx);box-shadow:0 1px 3px #0002}
+.btn{display:inline-block;background:var(--g);color:#fff;border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;text-align:center}.btn:disabled{opacity:.6}
+.lbox .btn{margin-top:14px;padding:13px}.ghost{background:#fff;border:1px solid var(--bd);border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer}
+.err{color:var(--bad);font-size:12px;min-height:14px}
+.top{display:flex;align-items:center;gap:18px;padding:10px 22px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top nav{display:flex;gap:4px;flex:1}.top nav a{padding:7px 13px;border-radius:8px;cursor:pointer;color:var(--mu);font-weight:600}.top nav a.on{background:#e6f4ee;color:var(--g)}
+.top .right{display:flex;gap:10px;align-items:center;margin-left:auto}
+main{padding:20px 22px;max-width:1300px;margin:auto}
+.card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}.card h3{margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.tile{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px}.tile small{color:var(--mu);font-size:12px}.tile h2{margin:4px 0 0;font-size:22px}
+.sc{cursor:pointer}.sc:hover{border-color:var(--g)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}.filters #q{flex:1;min-width:180px}
+.tw{overflow-x:auto;background:#fff;border:1px solid var(--bd);border-radius:14px}
+table{border-collapse:collapse;width:100%}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{background:#f8faf9;font-size:12px;color:var(--mu);cursor:pointer;user-select:none;position:sticky;top:0}th.on{color:var(--g)}
+td.n,th.n{text-align:right}tr.r{cursor:pointer}tr.r:hover{background:#f6faf8}tr.det td{background:#f8faf9;padding:10px 12px 14px 40px;white-space:normal}
+tr.det table{width:auto;min-width:340px}tr.det th,.st th{position:static;cursor:default}.st input[type=text]{width:100%}.st .sp{width:80px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}.tag{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;background:#e6f4ee;color:var(--g)}.tag.B{background:#fff3df;color:#a16207}
+.note{padding:11px 14px;border-radius:10px;margin-bottom:16px}.note.ok{background:#e6f4ee;color:#065f46}.note.er{background:#fdeceb;color:#922}
+.empty{padding:40px;text-align:center;color:var(--mu)}
+@media(max-width:800px){.login{grid-template-columns:1fr}.lp{display:none}}
+</style></head><body><div id="app"></div>
+<script>
+/* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
+const SUPABASE_URL='https://lpinjhmaxfywtkmwykqu.supabase.co';
+const SUPABASE_KEY='sb_publishable_ELEUFOoIe7rqTwyUF8ZsgQ_ivAj9wra';
+/* ============================================== */
+const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+let D={cust:[],bills:[],staff:[],months:[]};
+let S={user:null,month:new Date().toISOString().slice(0,7),set:false,tab:'dash',sort:{k:'amt',d:-1},f:{cls:'',loc:'',st:'',q:'',staff:''},open:{}},LT='admin';
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const norm=s=>String(s||'').replace(/\s+/g,'').toUpperCase();
+const locKey=p=>String(p||'').toUpperCase().replace(/[0-9]/g,'').replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim()||'UNCATEGORISED';
+const sum=a=>a.reduce((s,c)=>s+c.target,0);
+const bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%"></i></div>`;
+const LOGO='<span class="logo"></span>';
+const mlabel=m=>new Date(m+'-01').toLocaleString('en',{month:'long',year:'numeric'});
+const sv=v=>(v>0?'+':v<0?'−':'')+inr(Math.abs(v));
+const fdate=d=>d.split('-').reverse().join('-');
+const act=()=>D.staff.filter(s=>s.active);
+const note=(t,ok)=>{const e=$('#msg');if(e)e.innerHTML=`<div class="note ${ok?'ok':'er'}">${t}</div>`};
+const mapC=r=>({key:r.key,code:r.card_no,name:r.name||'',loc:r.loc||'',phone:r.phone||'',target:+r.target,cls:r.cls,staff:r.staff_id});
+const mapB=r=>({no:r.bill_no,date:r.bill_date,key:r.member_key,name:r.member_name,amt:+r.amount,month:r.month});
+const dbC=(c,month)=>({month,key:c.key,card_no:c.code,name:c.name,loc:c.loc,phone:c.phone,target:c.target,cls:c.cls,staff_id:c.staff});
+async function all(q){let out=[],from=0;for(;;){const {data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out}
+
+/* ---------- CSV ---------- */
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const r=[];let row=[],c='',q=false;
+ const push=()=>{row.push(c);c='';if(row.some(x=>x.trim()!==''))r.push(row);row=[]};
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch=='"')q=true;else if(ch==','){row.push(c);c=''}
+  else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;push()}else c+=ch}
+ if(c!==''||row.length)push();return r}
+
+/* ---------- data ---------- */
+async function load(){
+ try{
+  if(S.user.role=='admin'){
+   const [c,b,st,mo]=await Promise.all([all(()=>sb.from('customers').select('*').eq('month',S.month).order('key')),all(()=>sb.from('bills').select('*').eq('month',S.month).order('bill_no')),sb.from('staff').select('*').order('created_at'),sb.from('customer_months').select('month')]);
+   if(st.error)throw st.error;if(mo.error)throw mo.error;
+   D.cust=c.map(mapC);D.bills=b.map(mapB);D.staff=st.data;D.months=mo.data.map(x=>x.month);
+   if(!S.set){S.set=true;if(D.months.length&&!D.months.includes(S.month)){S.month=D.months[0];return load()}}
+  }else{
+   const {data,error}=await sb.rpc('staff_data',{p_pin:S.user.pin,p_month:S.set?S.month:null});if(error)throw error;
+   if(!data){logout();return 'Your PIN is no longer valid.'}
+   S.month=data.month;S.set=true;D.cust=data.customers.map(mapC);D.bills=data.bills.map(mapB);D.months=data.months;
+  }
+  const mi=$('#mon');if(mi)mi.value=S.month;return null
+ }catch(e){return e.message||String(e)}}
+function allocate(list,staff){const g={};list.forEach(c=>(g[c.loc]=g[c.loc]||[]).push(c));
+ const T=sum(list)||1,N=list.length||1,load=staff.map(()=>0);
+ Object.values(g).sort((a,b)=>sum(b)-sum(a)).forEach(a=>{const k=load.indexOf(Math.min(...load));
+  a.forEach(c=>c.staff=staff[k].id);load[k]+=sum(a)/T+a.length/N})}
+function calc(){const by={};D.bills.forEach(b=>(by[b.key]=by[b.key]||[]).push(b));
+ return D.cust.map(c=>{const bs=(by[c.key]||[]).sort((a,b)=>a.date<b.date?-1:1),amt=bs.reduce((s,b)=>s+b.amt,0);
+  return{...c,bs,visits:bs.length,amt,varn:amt-c.target,sname:(D.staff.find(s=>s.id==c.staff)||{}).name||''}})}
+function kp(r){const tgt=sum(r),ach=r.reduce((s,c)=>s+c.amt,0);
+ return{tgt,ach,pct:tgt?Math.round(ach/tgt*1000)/10:0,n:r.length,vis:r.filter(c=>c.visits>0).length,hit:r.filter(c=>c.amt>=c.target).length,bal:Math.max(0,tgt-ach)}}
+const tiles=q=>`<div class="grid">
+ <div class="tile"><small>Target</small><h2>${inr(q.tgt)}</h2></div>
+ <div class="tile"><small>Achieved</small><h2>${inr(q.ach)}</h2>${bar(q.pct)}<small>${q.pct}% of target</small></div>
+ <div class="tile"><small>Balance to target</small><h2>${inr(q.bal)}</h2></div>
+ <div class="tile"><small>Customers</small><h2>${q.n}</h2></div>
+ <div class="tile"><small>Visited</small><h2>${q.vis}</h2><small>${q.n-q.vis} not yet visited</small></div>
+ <div class="tile"><small>Target achieved</small><h2>${q.hit}</h2><small>customers</small></div></div>`;
+
+/* ---------- uploads ---------- */
+async function upTarget(file,month){
+ const rows=parseCSV(await file.text());if(rows.length<2)return 'Empty file.';
+ const h=rows[0].map(x=>x.trim().toLowerCase()),f=re=>h.findIndex(x=>re.test(x));
+ const ic=f(/member\s*code|card/),inm=f(/name/),ip=f(/place|location/),iph=f(/^phone/),im=f(/mobile/),it=f(/^\d{4}[_\-\s]?[a-z]{3}|target|amount/);
+ if(ic<0||it<0)return 'Target CSV needs a Member Code column and a target amount column (e.g. 2026_Nov).';
+ const staff=act();if(!staff.length)return 'Add at least one active staff member first.';
+ const m=new Map();
+ rows.slice(1).forEach(r=>{const code=(r[ic]||'').trim(),t=parseFloat(String(r[it]||'').replace(/,/g,''));if(!code||isNaN(t))return;
+  m.set(norm(code),{code,key:norm(code),name:(r[inm]||'').trim(),loc:locKey(r[ip]),phone:((r[iph]||'').trim()||(r[im]||'').trim()),target:t,cls:t>=5000?'A':'B',staff:''})});
+ const list=[...m.values()];if(!list.length)return 'No valid rows found.';
+ const mm=/^(\d{4})[_\-\s]?([a-z]{3})/.exec(h[it]);
+ if(mm){const n=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(mm[2]),hm=n<0?'':mm[1]+'-'+String(n+1).padStart(2,'0');
+  if(hm&&hm!=month&&!confirm(`The amount column is "${rows[0][it].trim()}" (${mlabel(hm)}) but you chose ${mlabel(month)}. Continue with ${mlabel(month)}?`))return 'Cancelled.'}
+ const {count}=await sb.from('customers').select('key',{count:'exact',head:true}).eq('month',month);
+ if(count&&!confirm(`${mlabel(month)} already has ${count} customers. Replace them? (Bills are kept.)`))return 'Cancelled.';
+ allocate(list,staff);
+ const d=await sb.from('customers').delete().eq('month',month);if(d.error)return d.error.message;
+ for(let i=0;i<list.length;i+=500){const {error}=await sb.from('customers').insert(list.slice(i,i+500).map(c=>dbC(c,month)));if(error)return error.message}
+ return null}
+async function upBills(file){
+ const rows=parseCSV(await file.text());if(rows.length<2)return {er:'Empty file.'};
+ const h=rows[0].map(x=>x.trim().toLowerCase()),f=re=>h.findIndex(x=>re.test(x));
+ const id=f(/date/),ib=f(/bill\s*no|bill\s*#|invoice/),ic=f(/member\s*code|card/),inm=f(/name/),ia=f(/amount/);
+ if([id,ib,ic,ia].some(i=>i<0))return {er:'Transactions CSV needs Date, Bill No, Member Code and Bill Amount columns.'};
+ const m=new Map();let bad=0,fdup=0;
+ rows.slice(1).forEach(r=>{const no=norm(r[ib]),dm=/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(r[id]||''),amt=parseFloat(String(r[ia]||'').replace(/,/g,''));
+  if(!no||!dm||isNaN(amt)){bad++;return}if(m.has(no)){fdup++;return}
+  const date=`${dm[3]}-${dm[2].padStart(2,'0')}-${dm[1].padStart(2,'0')}`;
+  m.set(no,{bill_no:no,bill_date:date,member_key:norm(r[ic]),member_name:(r[inm]||'').trim(),amount:amt,month:date.slice(0,7)})});
+ const list=[...m.values()],ins=[];
+ for(let i=0;i<list.length;i+=500){const {data,error}=await sb.from('bills').upsert(list.slice(i,i+500),{onConflict:'bill_no',ignoreDuplicates:true}).select('bill_no,member_key,month');
+  if(error)return {er:error.message};ins.push(...data)}
+ const ks=new Set(D.cust.map(c=>c.key)),cur=ins.filter(b=>b.month==S.month);
+ return {add:ins.length,dup:fdup+list.length-ins.length,bad,inM:cur.length,unm:cur.filter(b=>!ks.has(b.member_key)).length}}
+async function resplit(){const staff=act();if(!staff.length||!D.cust.length)return 'Nothing to split.';
+ const list=D.cust.map(c=>({...c}));allocate(list,staff);
+ for(let i=0;i<list.length;i+=500){const {error}=await sb.from('customers').upsert(list.slice(i,i+500).map(c=>dbC(c,S.month)),{onConflict:'month,key'});if(error)return error.message}return null}
+
+/* ---------- login ---------- */
+function loginView(){const ad=LT=='admin';
+ $('#app').innerHTML=`<div class="login"><div class="lp"><div class="brand">${LOGO}<b>Target Monitor</b></div>
+ <div class="gc"><div class="row"><span>Achieved this month</span><span>Dec 2026</span></div><h2>₹4,82,300</h2>${bar(72)}<small>72% of ₹6,70,000 target</small></div>
+ <div class="gc ind">${[['CLASS-A',81],['CLASS-B',64]].map(([a,b])=>`<div class="cr"><span>${a}</span>${bar(b)}<b>${b}%</b></div>`).join('')}</div>
+ <div class="gc"><span class="chip">Kannur<b>74%</b></span><span class="chip">Thalassery<b>69%</b></span><span class="chip">Payyannur<b>66%</b></span></div>
+ <small class="foot">Customer target monitoring</small></div>
+ <div class="rp"><form id="lf" class="lbox"><span class="logo lg"></span><h1>Welcome back</h1><p class="mu">Sign in to continue.</p>
+ <div class="seg wide"><button type="button" data-t="admin" class="${ad?'on':''}">Admin</button><button type="button" data-t="staff" class="${ad?'':'on'}">Staff</button></div>
+ ${ad?`<label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label>`:`<label>Staff PIN</label>`}
+ <div class="pw"><input id="pw" type="password" ${ad?'autocomplete="current-password"':'inputmode="numeric" maxlength="4"'}><b id="sh">Show</b></div>
+ <div class="err" id="err"></div><button class="btn" id="go">Sign in</button></form></div></div>`;
+ $$('[data-t]').forEach(b=>b.onclick=()=>{LT=b.dataset.t;loginView()});
+ $('#sh').onclick=()=>{const p=$('#pw');p.type=p.type=='password'?'text':'password';$('#sh').textContent=p.type=='password'?'Show':'Hide'};
+ $('#lf').onsubmit=async e=>{e.preventDefault();const pw=$('#pw').value,er=m=>{$('#err').textContent=m;$('#go').disabled=false};
+  if(!sb)return er('Cannot load Supabase. Check your internet connection.');
+  if(SUPABASE_URL.startsWith('PASTE'))return er('Supabase URL and key are not set in index.html.');
+  $('#go').disabled=true;$('#err').textContent='';let u=null;
+  if(LT=='admin'){const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:pw});if(error)return er(error.message);u={role:'admin',name:'Admin'}}
+  else{const {data,error}=await sb.rpc('staff_login',{p_pin:pw});if(error)return er(error.message);if(!data||!data.length)return er('Invalid PIN');u={role:'staff',id:data[0].id,name:data[0].name,pin:pw}}
+  S.user=u;S.tab='dash';S.set=false;S.month=new Date().toISOString().slice(0,7);S.f={cls:'',loc:'',st:'',q:'',staff:''};
+  if(u.role=='staff')sessionStorage.setItem('tm_u',JSON.stringify(u));render()}}
+async function logout(){if(S.user&&S.user.role=='admin'&&sb)await sb.auth.signOut();S.user=null;sessionStorage.removeItem('tm_u');render()}
+
+/* ---------- shell & views ---------- */
+function shell(){const ad=S.user.role=='admin';
+ $('#app').innerHTML=`<header class="top"><div class="brand">${LOGO}<b>Target Monitor</b></div>
+ ${ad?`<nav>${[['dash','Dashboard'],['cust','Customers'],['setup','Upload & Setup']].map(([k,l])=>`<a data-tab="${k}" class="${S.tab==k?'on':''}">${l}</a>`).join('')}</nav>`:''}
+ <div class="right"><input type="month" id="mon" value="${S.month}"><button class="ghost" id="rf">Refresh</button><span class="mu">${esc(S.user.name)}</span><button class="ghost" id="lo">Logout</button></div></header><main id="main"></main>`;
+ $$('[data-tab]').forEach(a=>a.onclick=()=>{S.tab=a.dataset.tab;shell();view()});
+ $('#mon').onchange=e=>{if(e.target.value){S.month=e.target.value;S.set=true;S.f.loc='';S.open={};main()}};
+ $('#rf').onclick=()=>main();$('#lo').onclick=logout}
+function view(){S.user.role=='staff'?custView():S.tab=='dash'?dash():S.tab=='cust'?custView():setup()}
+async function main(){$('#main').innerHTML='<div class="empty">Loading…</div>';const er=await load();
+ if(er){if($('#main'))$('#main').innerHTML=`<div class="note er">${esc(er)}</div>`;return}view()}
+function render(){if(S.user){shell();main()}else loginView()}
+
+function dash(){const rows=calc();
+ if(!rows.length){$('#main').innerHTML=`<div class="card empty">No targets uploaded for ${mlabel(S.month)}.<br>Go to <b>Upload & Setup</b> to add them.</div>`;return}
+ const sc=D.staff.filter(s=>s.active||rows.some(c=>c.staff==s.id)).map(s=>{const r=rows.filter(c=>c.staff==s.id),q=kp(r);
+  return `<div class="card sc" data-st="${s.id}"><div class="row"><b>${esc(s.name)}</b><span class="mu">${r.length} customers · ${new Set(r.map(c=>c.loc)).size} locations</span></div>${bar(q.pct)}
+  <div class="row"><span>${inr(q.ach)} of ${inr(q.tgt)}</span><b>${q.pct}%</b></div><div class="mu">Visited ${q.vis}/${r.length} · Balance ${inr(q.bal)}</div></div>`}).join('');
+ const cc=['A','B'].map(c=>{const q=kp(rows.filter(x=>x.cls==c));
+  return `<div class="card"><div class="row"><b>Class ${c} <span class="mu">(${c=='A'?'5000 and above':'below 5000'})</span></b><b>${q.pct}%</b></div>${bar(q.pct)}<div class="mu">${q.n} customers · ${inr(q.ach)} of ${inr(q.tgt)} · Visited ${q.vis}</div></div>`}).join('');
+ $('#main').innerHTML=`<h3 style="margin-top:0">${mlabel(S.month)} — Total</h3>${tiles(kp(rows))}<h3>Staff progress</h3><div class="grid2">${sc}</div><h3>Class progress</h3><div class="grid2">${cc}</div>`;
+ $$('.sc').forEach(c=>c.onclick=()=>{S.f.staff=c.dataset.st;S.tab='cust';shell();view()})}
+
+function setup(){const rows=calc();
+ $('#main').innerHTML=`<div id="msg"></div>
+ <div class="grid2"><div class="card"><h3>1. Upload target CSV</h3><p class="mu">Columns: Member Code, Member Name, Place, Phone, Mobile, target amount (e.g. 2026_Nov). Customers are split across the active staff, keeping each location with one person.</p>
+ <label>Target month</label><br><input type="month" id="tm" value="${S.month}" style="margin:4px 0 12px"><br>
+ <label class="btn"><input type="file" id="ft" accept=".csv" hidden>Choose target CSV</label></div>
+ <div class="card"><h3>2. Upload transactions CSV</h3><p class="mu">Columns: Date, Bill No, Member Code, Member Name, Bill Amount. Bills already stored (same bill no) are skipped. Each bill goes to the month of its date.</p>
+ <p class="mu">${D.bills.length} bills stored for ${mlabel(S.month)}.</p><label class="btn"><input type="file" id="fb" accept=".csv" hidden>Choose transactions CSV</label></div></div>
+ <div class="card"><div class="row"><h3>Split summary — ${mlabel(S.month)}</h3>${rows.length?'<button class="ghost" id="rs">Re-split customers</button>':''}</div>${rows.length?`<div class="tw"><table><tr><th>Staff</th><th class="n">Customers</th><th class="n">Locations</th><th class="n">Class A</th><th class="n">Class B</th><th class="n">Target</th><th class="n">Achieved</th><th class="n">%</th></tr>
+ ${D.staff.filter(s=>s.active||rows.some(c=>c.staff==s.id)).map(s=>{const r=rows.filter(c=>c.staff==s.id),q=kp(r);return `<tr><td><b>${esc(s.name)}</b></td><td class="n">${r.length}</td><td class="n">${new Set(r.map(c=>c.loc)).size}</td><td class="n">${r.filter(c=>c.cls=='A').length}</td><td class="n">${r.filter(c=>c.cls=='B').length}</td><td class="n">${inr(q.tgt)}</td><td class="n">${inr(q.ach)}</td><td class="n">${q.pct}%</td></tr>`}).join('')}</table></div>`:'<p class="mu">No targets uploaded for this month.</p>'}</div>
+ <div class="card"><h3>Staff</h3><p class="mu">Staff sign in with their 4-digit PIN. After adding or deactivating staff, use <b>Re-split customers</b> to rebalance a month.</p><div class="tw st"><table><tr><th>Name</th><th>PIN</th><th>Active</th><th></th></tr>
+ ${D.staff.map(s=>`<tr><td><input type="text" class="sn" value="${esc(s.name)}"></td><td><input type="text" class="sp" maxlength="4" inputmode="numeric" value="${esc(s.pin)}"></td><td><input type="checkbox" class="sa" ${s.active?'checked':''}></td><td><button class="ghost" data-ss="${s.id}">Save</button></td></tr>`).join('')}
+ <tr><td><input type="text" id="nn" placeholder="New staff name"></td><td><input type="text" id="np" class="sp" maxlength="4" inputmode="numeric" placeholder="PIN"></td><td></td><td><button class="btn" id="sadd" style="padding:8px 14px">Add</button></td></tr></table></div></div>`;
+ $('#ft').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const m=$('#tm').value;if(!m)return note('Choose the target month first.',0);
+  note('Uploading…',1);const er=await upTarget(fl,m);if(er)return note(esc(er),0);
+  S.month=m;S.set=true;await load();setup();note(`Targets for ${mlabel(m)} uploaded: ${D.cust.length} customers split across ${act().length} staff.`,1)};
+ $('#fb').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;note('Uploading…',1);const r=await upBills(fl);
+  if(r.er)return note(esc(r.er),0);await load();setup();
+  note(`Added ${r.add} bills (${r.inM} in ${mlabel(S.month)}). Duplicates skipped: ${r.dup}. Invalid rows: ${r.bad}. Bills with unknown card no this month: ${r.unm}.`,1)};
+ if(rows.length)$('#rs').onclick=async()=>{note('Re-splitting…',1);const er=await resplit();if(er)return note(esc(er),0);await load();setup();note('Customers re-split across active staff.',1)};
+ $$('[data-ss]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),n=tr.querySelector('.sn').value.trim(),p=tr.querySelector('.sp').value.trim();
+  if(!n||!/^\d{4}$/.test(p))return note('Enter a name and a 4-digit PIN.',0);
+  const {error}=await sb.from('staff').update({name:n,pin:p,active:tr.querySelector('.sa').checked}).eq('id',b.dataset.ss);
+  if(error)return note(error.code=='23505'?'That PIN is already used by another staff member.':esc(error.message),0);
+  await load();setup();note('Staff saved.',1)});
+ $('#sadd').onclick=async()=>{const n=$('#nn').value.trim(),p=$('#np').value.trim();if(!n||!/^\d{4}$/.test(p))return note('Enter a name and a 4-digit PIN.',0);
+  const {error}=await sb.from('staff').insert({name:n,pin:p});if(error)return note(error.code=='23505'?'That PIN is already used by another staff member.':esc(error.message),0);
+  await load();setup();note('Staff added.',1)}}
+
+const scope=()=>{const r=calc();return S.user.role=='staff'?r.filter(c=>c.staff==S.user.id):r};
+function custView(){const ad=S.user.role=='admin',locs=[...new Set(scope().map(c=>c.loc))].sort(),o=(v,l,cur)=>`<option value="${esc(v)}" ${cur==v?'selected':''}>${esc(l)}</option>`;
+ $('#main').innerHTML=`<div class="filters"><div class="seg">${[['','All'],['A','Class A'],['B','Class B']].map(([v,l])=>`<button data-cls="${v}" class="${S.f.cls==v?'on':''}">${l}</button>`).join('')}</div>
+ <input id="q" placeholder="Search card no, name or phone" value="${esc(S.f.q)}">
+ <select id="floc">${o('','All locations',S.f.loc)}${locs.map(l=>o(l,l,S.f.loc)).join('')}</select>
+ <select id="fst">${[['','All status'],['v','Visited'],['n','Not visited'],['h','Target achieved'],['p','Target pending']].map(([v,l])=>o(v,l,S.f.st)).join('')}</select>
+ ${ad?`<select id="fstaff">${o('','All staff',S.f.staff)}${D.staff.map(s=>o(s.id,s.name,S.f.staff)).join('')}</select>`:''}</div><div id="res"></div>`;
+ $$('[data-cls]').forEach(b=>b.onclick=()=>{S.f.cls=b.dataset.cls;$$('[data-cls]').forEach(x=>x.classList.toggle('on',x==b));res()});
+ $('#q').oninput=e=>{S.f.q=e.target.value;res()};
+ $('#floc').onchange=e=>{S.f.loc=e.target.value;res()};$('#fst').onchange=e=>{S.f.st=e.target.value;res()};
+ if(ad)$('#fstaff').onchange=e=>{S.f.staff=e.target.value;res()};
+ $('#res').onclick=e=>{const th=e.target.closest('th[data-k]');
+  if(th){const k=th.dataset.k;S.sort=S.sort.k==k?{k,d:-S.sort.d}:{k,d:1};return res()}
+  const tr=e.target.closest('tr.r');if(tr){S.open[tr.dataset.c]=!S.open[tr.dataset.c];res()}};
+ res()}
+
+function res(){const ad=S.user.role=='admin',f=S.f,all=scope(),ql=f.q.toLowerCase();
+ const L=all.filter(c=>(!f.cls||c.cls==f.cls)&&(!f.loc||c.loc==f.loc)&&(!ad||!f.staff||c.staff==f.staff)&&(!ql||(c.code+' '+c.name+' '+c.phone).toLowerCase().includes(ql))&&
+  (!f.st||(f.st=='v'?c.visits>0:f.st=='n'?c.visits==0:f.st=='h'?c.amt>=c.target:c.amt<c.target)));
+ const {k,d}=S.sort;L.sort((x,y)=>(typeof x[k]=='number'?x[k]-y[k]:String(x[k]).localeCompare(String(y[k]),undefined,{numeric:true}))*d);
+ if(!all.length){$('#res').innerHTML=`<div class="card empty">No customers for ${mlabel(S.month)}.${ad?' Upload a target CSV in Upload & Setup.':''}</div>`;return}
+ const cols=[['code','Card No'],['name','Name'],['loc','Location'],['phone','Phone No'],['visits','No of Visits',1],['target','Target',1],['amt','Total Amount',1],['varn','Variation',1],['cls','Class']].concat(ad?[['sname','Staff']]:[]);
+ const body=L.map(c=>{let h=`<tr class="r" data-c="${esc(c.key)}"><td>${S.open[c.key]?'▾':'▸'} ${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.loc)}</td><td>${esc(c.phone)||'—'}</td><td class="n">${c.visits}</td><td class="n">${inr(c.target)}</td><td class="n">${inr(c.amt)}</td><td class="n ${c.varn>=0?'pos':'neg'}">${sv(c.varn)}</td><td><span class="tag ${c.cls}">${c.cls}</span></td>${ad?`<td>${esc(c.sname)}</td>`:''}</tr>`;
+  if(S.open[c.key])h+=`<tr class="det"><td colspan="${cols.length}">${c.bs.length?`<table><tr><th>Date</th><th>Bill No</th><th class="n">Amount</th></tr>${c.bs.map(b=>`<tr><td>${fdate(b.date)}</td><td>${esc(b.no)}</td><td class="n">${inr(b.amt)}</td></tr>`).join('')}</table>`:'<span class="mu">No bills this month.</span>'}</td></tr>`;return h}).join('');
+ $('#res').innerHTML=tiles(kp(L))+`<div class="tw"><table><tr>${cols.map(([key,l,n])=>`<th data-k="${key}" class="${n?'n ':''}${k==key?'on':''}">${l}${k==key?(d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>${body||`<tr><td colspan="${cols.length}" class="empty">No customers match the filters.</td></tr>`}</table></div>`}
+
+/* ---------- start ---------- */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+(async()=>{try{if(sb){const {data}=await sb.auth.getSession();if(data.session)S.user={role:'admin',name:'Admin'}}}catch(e){}
+ if(!S.user){try{S.user=JSON.parse(sessionStorage.getItem('tm_u')||'null')}catch(e){}}render()})();
+</script></body></html>
