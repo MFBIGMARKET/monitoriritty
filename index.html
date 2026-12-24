@@ -3,6 +3,8 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#067a55">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{--g:#067a55;--gd:#052e26;--bg:#f5f7f6;--tx:#0e1a16;--mu:#667570;--bd:#e3e8e6;--ok:#0a8f5f;--bad:#c0392b}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg);font-size:14px}
@@ -196,12 +198,12 @@ async function logout(){if(S.user&&S.user.role=='admin'&&sb)await sb.auth.signOu
 /* ---------- shell & views ---------- */
 function shell(){const ad=S.user.role=='admin';
  $('#app').innerHTML=`<header class="top"><div class="brand">${LOGO}<b>Target Monitor</b></div>
- ${ad?`<nav>${[['dash','Dashboard'],['cust','Customers'],['setup','Upload & Setup']].map(([k,l])=>`<a data-tab="${k}" class="${S.tab==k?'on':''}">${l}</a>`).join('')}</nav>`:''}
+ ${ad?`<nav>${[['dash','Dashboard'],['cust','Customers'],['rep','Weekly Reports'],['setup','Upload & Setup']].map(([k,l])=>`<a data-tab="${k}" class="${S.tab==k?'on':''}">${l}</a>`).join('')}</nav>`:''}
  <div class="right"><input type="month" id="mon" value="${S.month}"><button class="ghost" id="rf">Refresh</button><span class="mu">${esc(S.user.name)}</span><button class="ghost" id="lo">Logout</button></div></header><main id="main"></main>`;
  $$('[data-tab]').forEach(a=>a.onclick=()=>{S.tab=a.dataset.tab;shell();view()});
  $('#mon').onchange=e=>{if(e.target.value){S.month=e.target.value;S.set=true;S.f.loc='';S.open={};main()}};
  $('#rf').onclick=()=>main();$('#lo').onclick=logout}
-function view(){S.user.role=='staff'?custView():S.tab=='dash'?dash():S.tab=='cust'?custView():setup()}
+function view(){S.user.role=='staff'?custView():S.tab=='dash'?dash():S.tab=='cust'?custView():S.tab=='rep'?reports():setup()}
 async function main(){$('#main').innerHTML='<div class="empty">Loading…</div>';const er=await load();
  if(er){if($('#main'))$('#main').innerHTML=`<div class="note er">${esc(er)}</div>`;return}view()}
 function render(){if(S.user){shell();main()}else loginView()}
@@ -272,7 +274,79 @@ function res(){const ad=S.user.role=='admin',f=S.f,all=scope(),ql=f.q.toLowerCas
   if(S.open[c.key])h+=`<tr class="det"><td colspan="${cols.length}">${c.bs.length?`<table><tr><th>Date</th><th>Bill No</th><th class="n">Amount</th></tr>${c.bs.map(b=>`<tr><td>${fdate(b.date)}</td><td>${esc(b.no)}</td><td class="n">${inr(b.amt)}</td></tr>`).join('')}</table>`:'<span class="mu">No bills this month.</span>'}</td></tr>`;return h}).join('');
  const cards=L.map(c=>`<div class="cd" data-c="${esc(c.key)}"><div class="row"><b>${esc(c.name)||'—'}</b><span class="tag ${c.cls}">${c.cls}</span></div><div class="mu">${esc(c.code)} · ${esc(c.loc)}${c.phone?' · '+esc(c.phone):''}${ad?' · '+esc(c.sname):''}</div><div class="cg"><div><small>Visits</small>${c.visits}</div><div><small>Total</small>${inr(c.amt)}</div><div><small>Variation</small><span class="${c.varn>=0?'pos':'neg'}">${sv(c.varn)}</span></div></div>${S.open[c.key]?`<div class="cb">${c.bs.length?c.bs.map(b=>`<div class="row"><span>${fdate(b.date)} · ${esc(b.no)}</span><b>${inr(b.amt)}</b></div>`).join(''):'<span class="mu">No bills this month.</span>'}</div>`:''}</div>`).join('');
  $('#res').innerHTML=tiles(kp(L))+`<div class="tw dt"><table><tr>${cols.map(([key,l,n])=>`<th data-k="${key}" class="${n?'n ':''}${k==key?'on':''}">${l}${k==key?(d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>${body||`<tr><td colspan="${cols.length}" class="empty">No customers match the filters.</td></tr>`}</table></div><div class="cl">${cards||'<div class="empty">No customers match the filters.</div>'}</div>`}
-
+/* ---------- weekly reports ---------- */
+const rs=n=>'Rs '+Math.round(n).toLocaleString('en-IN');
+const nf=n=>Math.round(n).toLocaleString('en-IN');
+const lastDay=m=>new Date(+m.slice(0,4),+m.slice(5),0).toLocaleDateString('en-CA');
+function repData(ds){const d=new Date(ds+'T00:00:00'),s=new Date(d);s.setDate(d.getDate()-(d.getDay()+6)%7);const e=new Date(s);e.setDate(s.getDate()+6);
+ const f=x=>x.toLocaleDateString('en-CA'),ms=S.month+'-01',me=lastDay(S.month);let a=f(s),b=f(e);if(a<ms)a=ms;if(b>me)b=me;
+ const rows=calc().map(c=>{const m=c.bs.filter(x=>x.date<=b),w=m.filter(x=>x.date>=a),amt=m.reduce((t,x)=>t+x.amt,0);
+  return{...c,amt,visits:m.length,wamt:w.reduce((t,x)=>t+x.amt,0),wv:w.length,varn:amt-c.target,bal:Math.max(0,c.target-amt)}});
+ return{ws:a,we:b,rows}}
+function grp(r){const t=sum(r),a=r.reduce((s,c)=>s+c.amt,0);
+ return{n:r.length,t,a,p:t?Math.round(a/t*1000)/10:0,w:r.reduce((s,c)=>s+c.wamt,0),wv:r.filter(c=>c.wv>0).length,nv:r.filter(c=>c.visits==0).length,ok:r.filter(c=>c.amt>=c.target).length,na:r.filter(c=>c.amt<c.target).length}}
+const GH=['Staff','Customers','Target','Achieved','%','Week sales','Visited (week)','Not visited','Target met','Not met'];
+const grow=(l,g,m)=>[l,g.n,m(g.t),m(g.a),g.p+'%',m(g.w),g.wv,g.nv,g.ok,g.na];
+const clsRows=(r,m)=>['A','B'].map(c=>grow('Class '+c+(c=='A'?' (5000+)':' (<5000)'),grp(r.filter(x=>x.cls==c)),m));
+const htab=(h,b,num)=>`<div class="tw"><table><tr>${h.map((x,i)=>`<th class="${num.includes(i)?'n':''}">${esc(x)}</th>`).join('')}</tr>${b.map(r=>`<tr>${r.map((x,i)=>`<td class="${num.includes(i)?'n':''}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const SEC=[['sum','Summary'],['staff','Staff-wise progress'],['cls','Class-wise progress'],['loc','Location-wise (top 20 by target)'],['nv','Not visited customers'],['na','Target not achieved customers'],['ok','Target achieved customers']];
+const lp=c=>c.loc+(c.phone?'\n'+c.phone:'');
+function buildPdf(R,sel,staff,ml){
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),rows=R.rows,N=[1,2,3,4,5,6,7,8,9];let y=92;
+ doc.setFillColor(6,122,85);doc.rect(0,0,W,66,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Weekly Target Report',36,30);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`${ml}  |  Week: ${fdate(R.ws)} to ${fdate(R.we)}  |  Position as of ${fdate(R.we)}  |  Amounts in Rs`,36,50);
+ const head=t=>{if(y>H-120){doc.addPage();y=44}doc.setTextColor(20);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(t,36,y)};
+ const sec=(title,hd,body,num)=>{if(!body.length)return;head(title);
+  doc.autoTable({startY:y+8,head:[hd],body,theme:'striped',margin:{left:36,right:36,bottom:40},styles:{fontSize:8,cellPadding:3,valign:'middle'},headStyles:{fillColor:[6,122,85],textColor:255},columnStyles:Object.fromEntries((num||[]).map(i=>[i,{halign:'right'}])),didParseCell:d=>{if(d.section=='head'&&(num||[]).includes(d.column.index))d.cell.styles.halign='right'}});
+  y=doc.lastAutoTable.finalY+24};
+ const tile=(x,yy,w,h,label,val,sub,pct)=>{doc.setDrawColor(227,232,230);doc.setFillColor(255,255,255);doc.roundedRect(x,yy,w,h,6,6,'FD');
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(102,117,112);doc.text(label,x+10,yy+16);
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(14,26,22);doc.text(String(val),x+10,yy+38);
+  if(sub){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(102,117,112);doc.text(sub,x+10,yy+(pct!=null?50:54))}
+  if(pct!=null){doc.setFillColor(227,235,232);doc.roundedRect(x+10,yy+h-10,w-20,4,2,2,'F');doc.setFillColor(6,122,85);doc.roundedRect(x+10,yy+h-10,Math.max(3,(w-20)*Math.min(100,pct)/100),4,2,2,'F')}};
+ const g=grp(rows);
+ if(sel.sum){if(y>H-300){doc.addPage();y=44}head('Summary');const tw=(W-72-20)/3,th=66,T=[
+  ['Target',rs(g.t),''],['Achieved',rs(g.a),g.p+'% of target',g.p],['Balance to target',rs(Math.max(0,g.t-g.a)),''],
+  ['Sales this week',rs(g.w),''],['Customers',g.n,''],['Visited this week',g.wv,'of '+g.n+' customers'],
+  ['Not visited this month',g.nv,'till '+fdate(R.we)],['Target achieved',g.ok,'customers'],['Target not achieved',g.na,'customers']];
+  T.forEach((t,i)=>tile(36+(i%3)*(tw+10),y+12+Math.floor(i/3)*(th+10),tw,th,t[0],t[1],t[2],t[3]));y+=12+3*th+20+24}
+ if(sel.staff)sec('Staff-wise progress',GH,staff.map(s=>grow(s.name,grp(rows.filter(c=>c.staff==s.id)),nf)).concat([grow('TOTAL',g,nf)]),N);
+ if(sel.cls)sec('Class-wise progress',['Class',...GH.slice(1)],clsRows(rows,nf),N);
+ if(sel.loc){const lm={};rows.forEach(c=>(lm[c.loc]=lm[c.loc]||[]).push(c));
+  sec('Location-wise progress (top 20 by target)',['Location','Staff','Customers','Target','Achieved','%','Week sales','Not visited','Not met'],Object.entries(lm).sort((a,b)=>sum(b[1])-sum(a[1])).slice(0,20).map(([l,r])=>{const q=grp(r);return[l,r[0].sname,q.n,nf(q.t),nf(q.a),q.p+'%',nf(q.w),q.nv,q.na]}),[2,3,4,5,6,7,8])}
+ const by=(a,b,k)=>a.sname.localeCompare(b.sname)||k(a,b);
+ if(sel.nv){const r=rows.filter(c=>c.visits==0).sort((a,b)=>by(a,b,(x,y)=>y.target-x.target));
+  sec(`Not visited this month (${r.length})`,['Card No','Name','Location / Phone','Class','Target','Staff'],r.map(c=>[c.code,c.name,lp(c),c.cls,nf(c.target),c.sname]),[4])}
+ if(sel.na){const r=rows.filter(c=>c.amt<c.target).sort((a,b)=>by(a,b,(x,y)=>y.bal-x.bal));
+  sec(`Target not achieved (${r.length})`,['Card No','Name','Location / Phone','Class','Target','Achieved','Balance','Visits','Staff'],r.map(c=>[c.code,c.name,lp(c),c.cls,nf(c.target),nf(c.amt),nf(c.bal),c.visits,c.sname]),[4,5,6,7])}
+ if(sel.ok){const r=rows.filter(c=>c.amt>=c.target).sort((a,b)=>by(a,b,(x,y)=>y.varn-x.varn));
+  sec(`Target achieved (${r.length})`,['Card No','Name','Location / Phone','Class','Target','Achieved','Variation','Staff'],r.map(c=>[c.code,c.name,lp(c),c.cls,nf(c.target),nf(c.amt),'+'+nf(c.varn),c.sname]),[4,5,6])}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(120);doc.text('Target Monitor  |  '+ml,36,H-18);doc.text(`Page ${i} of ${n}`,W-36,H-18,{align:'right'})}
+ return doc}
+function reports(){const today=new Date().toLocaleDateString('en-CA');
+ if(!S.wk||S.wk.slice(0,7)!=S.month)S.wk=today.slice(0,7)==S.month?today:lastDay(S.month);
+ S.rp=S.rp||{sum:1,staff:1,cls:1,loc:1,nv:1,na:1,ok:1};
+ const R=repData(S.wk),rows=R.rows;
+ if(!rows.length){$('#main').innerHTML=`<div class="card empty">No targets uploaded for ${mlabel(S.month)}.</div>`;return}
+ const g=grp(rows),staff=D.staff.filter(s=>rows.some(c=>c.staff==s.id)),N=[1,2,3,4,5,6,7,8,9],cnt={nv:g.nv,na:g.na,ok:g.ok};
+ $('#main').innerHTML=`<div id="msg"></div><div class="card"><h3>Weekly report</h3>
+ <p class="mu">Pick any date in the week. The report shows that week's sales (Mon to Sun) and the position of the whole month up to the end of that week.</p>
+ <input type="date" id="wk" value="${S.wk}" min="${S.month}-01" max="${lastDay(S.month)}"> <span class="mu">Week: ${fdate(R.ws)} to ${fdate(R.we)}</span>
+ <p style="margin:14px 0 6px"><b>Tables to include in the PDF</b></p>
+ <div style="display:grid;gap:8px;margin-bottom:14px">${SEC.map(([k,l])=>`<label style="font-size:14px;color:inherit;margin:0"><input type="checkbox" data-sec="${k}" ${S.rp[k]?'checked':''}> ${l}${cnt[k]!=null?' ('+cnt[k]+')':''}</label>`).join('')}</div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dl">Download PDF</button><button class="ghost" id="rsh">Share</button></div></div>
+ <div class="grid"><div class="tile"><small>Sales this week</small><h2>${inr(g.w)}</h2></div><div class="tile"><small>Visited this week</small><h2>${g.wv}</h2></div><div class="tile"><small>Not visited this month</small><h2>${g.nv}</h2></div><div class="tile"><small>Target not achieved</small><h2>${g.na}</h2></div></div>
+ ${tiles(kp(rows))}
+ <h3>Staff-wise</h3>${htab(GH,staff.map(s=>grow(s.name,grp(rows.filter(c=>c.staff==s.id)),inr)).concat([grow('TOTAL',g,inr)]),N)}
+ <h3>Class-wise</h3>${htab(['Class',...GH.slice(1)],clsRows(rows,inr),N)}`;
+ $('#wk').onchange=e=>{if(e.target.value){S.wk=e.target.value;reports()}};
+ $$('[data-sec]').forEach(c=>c.onchange=()=>{S.rp[c.dataset.sec]=c.checked?1:0});
+ const mk=()=>{const k=SEC.map(x=>x[0]).filter(x=>S.rp[x]);if(!k.length){note('Tick at least one table.',0);return null}
+  if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)){note('PDF library not loaded. Check your internet and refresh the page.',0);return null}
+  nm=`Weekly_Report_${R.we}${k.length<SEC.length?'_'+k.join('-'):''}.pdf`;return buildPdf(R,S.rp,staff,mlabel(S.month))};let nm='';
+ $('#dl').onclick=()=>{const d=mk();if(d)d.save(nm)};
+ $('#rsh').onclick=async()=>{const d=mk();if(!d)return;const f=new File([d.output('blob')],nm,{type:'application/pdf'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Weekly Target Report'});else{d.save(nm);note('Sharing is not supported on this device, so the PDF was downloaded.',1)}}catch(e){if(e.name!='AbortError')note(esc(e.message),0)}}}
 /* ---------- start ---------- */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 (async()=>{try{if(sb){const {data}=await sb.auth.getSession();if(data.session)S.user={role:'admin',name:'Admin'}}}catch(e){}
