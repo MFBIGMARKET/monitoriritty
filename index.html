@@ -48,6 +48,7 @@ tr.det table{width:auto;min-width:340px}tr.det th,.st th{position:static;cursor:
 .pos{color:var(--ok)}.neg{color:var(--bad)}.tag{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;background:#e6f4ee;color:var(--g)}.tag.B{background:#fff3df;color:#a16207}
 .note{padding:11px 14px;border-radius:10px;margin-bottom:16px}.note.ok{background:#e6f4ee;color:#065f46}.note.er{background:#fdeceb;color:#922}
 .empty{padding:40px;text-align:center;color:var(--mu)}
+.ghost.ic{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 .cl,.msort{display:none}
 .cd{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px;display:grid;gap:6px;cursor:pointer}
 .cg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cg small{display:block;color:var(--mu);font-size:11px}
@@ -254,7 +255,7 @@ function custView(){const ad=S.user.role=='admin',locs=[...new Set(scope().map(c
  <input id="q" placeholder="Search card no, name or phone" value="${esc(S.f.q)}">
  <select id="floc">${o('','All locations',S.f.loc)}${locs.map(l=>o(l,l,S.f.loc)).join('')}</select>
  <select id="fst">${[['','All status'],['v','Visited'],['n','Not visited'],['h','Target achieved'],['p','Target pending']].map(([v,l])=>o(v,l,S.f.st)).join('')}</select>
- ${ad?`<select id="fstaff">${o('','All staff',S.f.staff)}${D.staff.map(s=>o(s.id,s.name,S.f.staff)).join('')}</select>`:''}<div class="msort"><select id="msort">${[['name','Sort: Name'],['amt','Sort: Total amount'],['varn','Sort: Variation'],['visits','Sort: Visits'],['target','Sort: Target'],['loc','Sort: Location']].map(([v,l])=>o(v,l,S.sort.k)).join('')}</select><button type="button" class="ghost" id="mdir">${S.sort.d>0?'▲':'▼'}</button></div>${ad?'<button class="ghost" id="xl">Download Excel</button>':''}</div><div id="res"></div>`;
+ ${ad?`<select id="fstaff">${o('','All staff',S.f.staff)}${D.staff.map(s=>o(s.id,s.name,S.f.staff)).join('')}</select>`:''}<div class="msort"><select id="msort">${[['name','Sort: Name'],['amt','Sort: Total amount'],['varn','Sort: Variation'],['visits','Sort: Visits'],['target','Sort: Target'],['loc','Sort: Location']].map(([v,l])=>o(v,l,S.sort.k)).join('')}</select><button type="button" class="ghost" id="mdir">${S.sort.d>0?'▲':'▼'}</button></div>${ad?'<button class="ghost ic" id="xl"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#107C41"/><path d="M8 7.5l8 9M16 7.5l-8 9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>Download Excel</button>':''}</div><div id="res"></div>`;
  $$('[data-cls]').forEach(b=>b.onclick=()=>{S.f.cls=b.dataset.cls;$$('[data-cls]').forEach(x=>x.classList.toggle('on',x==b));res()});
  $('#q').oninput=e=>{S.f.q=e.target.value;res()};
  $('#floc').onchange=e=>{S.f.loc=e.target.value;res()};$('#fst').onchange=e=>{S.f.st=e.target.value;res()};
